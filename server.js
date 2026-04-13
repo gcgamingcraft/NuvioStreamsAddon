@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 const express = require('express');
-// const { serveHTTP } = require('stremio-addon-sdk'); // serveHTTP is not directly used with Express in this setup
+
 const addonInterface = require('./addon');
 const path = require('path');
 const cors = require('cors');
@@ -629,7 +629,7 @@ app.get('*manifest.json', async (req, res) => {
 // app.get('/setup', (req, res) => { ... });
 
 // The SDK's router takes care of addon functionality
-const { getRouter } = require('stremio-addon-sdk');
+const { getRouter } = require('./utils/addonSdk');
 
 // Custom router to make the user-supplied cookie available to the addon sdk handlers
 const createCustomRouter = (currentAddonInterface) => {

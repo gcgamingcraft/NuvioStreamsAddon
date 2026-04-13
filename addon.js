@@ -16,7 +16,7 @@
 //
 // ================================================================================
 
-const { addonBuilder } = require('stremio-addon-sdk');
+const { addonBuilder } = require('./utils/addonSdk');
 require('dotenv').config(); // Ensure environment variables are loaded
 const fs = require('fs').promises;
 const path = require('path');
