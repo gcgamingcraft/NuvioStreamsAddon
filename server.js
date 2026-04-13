@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 
 const express = require('express');
-// const { serveHTTP } = require('stremio-addon-sdk'); // serveHTTP is not directly used with Express in this setup
 const addonInterface = require('./addon');
 const path = require('path');
 const cors = require('cors');
@@ -439,7 +438,7 @@ app.use((req, res, next) => {
         console.log(`Full request URL: ${maskedUrl}`);
     }
 
-    // Also extract from stremio-addon-sdk config that might be passed in the request body
+    // Also extract config that might be passed in the request body
     if (req.path === '/stream' && req.body && req.body.config) {
         // If not already set from query params, try to get from config
         if (!global.currentRequestUserCookie && req.body.config.cookie) {
@@ -628,41 +627,38 @@ app.get('*manifest.json', async (req, res) => {
 // REMOVE: Route for /setup as cookie configuration will be on index.html client-side
 // app.get('/setup', (req, res) => { ... });
 
-// The SDK's router takes care of addon functionality
-const { getRouter } = require('stremio-addon-sdk');
+// Direct stream route handler (replaces stremio-addon-sdk getRouter)
+app.get('/stream/:type/:id.json', async (req, res) => {
+    // Make cookie available if provided
+    if (req.userCookie) {
+        global.currentRequestUserCookie = req.userCookie;
+        console.log(`[server.js] Setting user cookie for this request (length: ${req.userCookie.length})`);
+    }
 
-// Custom router to make the user-supplied cookie available to the addon sdk handlers
-const createCustomRouter = (currentAddonInterface) => {
-    const originalRouter = getRouter(currentAddonInterface);
+    // Make region preference available if provided
+    if (req.userRegion) {
+        global.currentRequestRegionPreference = req.userRegion;
+        console.log(`[server.js] Setting region preference for this request: ${req.userRegion}`);
+    } else {
+        global.currentRequestRegionPreference = null;
+    }
 
-    return (req, res, next) => {
-        // Make cookie available if provided
-        if (req.userCookie) {
-            global.currentRequestUserCookie = req.userCookie;
-            console.log(`[server.js] Setting user cookie for this request (length: ${req.userCookie.length})`);
-        }
+    res.on('finish', () => {
+        global.currentRequestUserCookie = null;
+        global.currentRequestRegionPreference = null;
+        console.log(`[server.js] Cleared cookie and region preference after request processing`);
+    });
 
-        // Make region preference available if provided
-        if (req.userRegion) {
-            global.currentRequestRegionPreference = req.userRegion;
-            console.log(`[server.js] Setting region preference for this request: ${req.userRegion}`);
-        } else {
-            // Reset for safety
-            global.currentRequestRegionPreference = null;
-        }
-
-        res.on('finish', () => {
-            // Clean up the global variables after the request is handled
-            global.currentRequestUserCookie = null;
-            global.currentRequestRegionPreference = null;
-            console.log(`[server.js] Cleared cookie and region preference after request processing`);
-        });
-
-        return originalRouter(req, res, next);
-    };
-};
-
-app.use(createCustomRouter(addonInterface));
+    try {
+        const { type, id } = req.params;
+        const result = await addonInterface.get('stream', type, id, req.query);
+        res.setHeader('Content-Type', 'application/json');
+        res.send(JSON.stringify(result));
+    } catch (err) {
+        console.error('[server.js] Stream handler error:', err.message);
+        res.status(500).json({ streams: [] });
+    }
+});
 
 // Add middleware to clean up global variables after the request is complete
 app.use((req, res, next) => {

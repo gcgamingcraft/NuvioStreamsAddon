@@ -16,7 +16,27 @@
 //
 // ================================================================================
 
-const { addonBuilder } = require('stremio-addon-sdk');
+// Minimal addonBuilder replacement (no external SDK needed)
+class addonBuilder {
+    constructor(manifest) {
+        this.manifest = manifest;
+        this._streamHandler = null;
+    }
+    defineStreamHandler(handler) {
+        this._streamHandler = handler;
+    }
+    getInterface() {
+        return {
+            manifest: this.manifest,
+            get: (resource, type, id, extra) => {
+                if (resource === 'stream' && this._streamHandler) {
+                    return this._streamHandler({ type, id, extra });
+                }
+                return Promise.resolve({ streams: [] });
+            }
+        };
+    }
+}
 require('dotenv').config(); // Ensure environment variables are loaded
 const fs = require('fs').promises;
 const path = require('path');
