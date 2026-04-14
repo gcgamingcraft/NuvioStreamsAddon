@@ -1,0 +1,35 @@
+# Railway Deployment Ignore File
+# Excludes files and directories that are not needed at runtime
+
+# Development and documentation
+README.md
+DOCUMENTATION.md
+COMPLIANCE.md
+LICENSE
+.env.example
+docker-compose.yml
+
+# Version control
+.git
+.gitignore
+.gitattributes
+
+# Editor and OS artifacts
+.vscode
+.idea
+*.DS_Store
+Thumbs.db
+
+# Test files
+test/
+tests/
+*.test.js
+*.spec.js
+
+# Logs
+*.log
+logs/
+
+# Local environment overrides
+.env.local
+.env.development
